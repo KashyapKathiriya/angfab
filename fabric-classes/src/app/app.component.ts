@@ -1,5 +1,5 @@
 import { Component, AfterViewInit, ViewChild, ElementRef, OnDestroy } from '@angular/core';
-import { Canvas, Rect, Circle, Ellipse, ActiveSelection, IText, Group, Gradient, Path, Triangle, loadSVGFromURL, FabricObject, Shadow } from 'fabric';
+import { Canvas, Rect, Circle, Ellipse, ActiveSelection, IText, Group, Gradient, Path, Triangle, loadSVGFromURL, FabricObject, Shadow, Textbox } from 'fabric';
 
 @Component({
   selector: 'app-root',
@@ -32,6 +32,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   @ViewChild('canvasEl') canvasEl!: ElementRef<HTMLCanvasElement>;
   private canvas!: Canvas;
   private text!: IText;
+  private textbox!: Textbox;
   jsonString = '';
 
   ngAfterViewInit(): void {
@@ -116,6 +117,37 @@ export class AppComponent implements AfterViewInit, OnDestroy {
       shadow: neonGlow
     });
 
+    this.textbox = new Textbox('This is a textbox class, it can be used for paragraphs', {
+      left: 550, top: 300, fontSize: 20, width: 200
+    })
+
+    this.textbox.styles = {
+      '0' : {
+        '5' : { fill: 'red', fontStyle: 'italic'},
+        '6' : { fill: 'red', fontStyle: 'italic'},
+        '7' : { fill: 'red', fontStyle: 'italic'},
+        '8' : { fill: 'red', fontStyle: 'italic'},
+        '9' : { fill: 'red', fontStyle: 'italic'},
+        '10' : { fill: 'red', fontStyle: 'italic'},
+        '11' : { fill: 'red', fontStyle: 'italic'},
+        '12' : { fill: 'red', fontStyle: 'italic'},
+        '13' : { fill: 'red', fontStyle: 'italic'},
+        '14' : { fill: 'red', fontStyle: 'italic'},
+        '15' : { fill: 'green', fontWeight: 'bold'},
+        '16' : { fill: 'green', fontWeight: 'bold'},
+        '17' : { fill: 'green', fontWeight: 'bold'},
+        '18' : { fill: 'green', fontWeight: 'bold'},
+        '19' : { fill: 'green', fontWeight: 'bold'},
+        '20' : { fill: 'green', fontWeight: 'bold'},
+        '21' : { fill: 'green', fontWeight: 'bold'},
+        '22' : { fill: 'green', fontWeight: 'bold'},
+        '23' : { fill: 'green', fontWeight: 'bold'},
+        '24' : { fill: 'green', fontWeight: 'bold'},
+        '25' : { fill: 'green', fontWeight: 'bold'},
+        '26' : { fill: 'green', fontWeight: 'bold'},
+      }
+    };
+
     const diamondPathString = 'M 50 0 L 100 50 L 50 100 L 0 50 z';
 
     const diamond = new Path(diamondPathString, {
@@ -130,7 +162,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
       cornerColor: 'rgb(0, 0, 0, 0.5)'
     });
 
-    this.canvas.add(rect, circle, ellipse, triangle, this.text, diamond);
+    this.canvas.add(rect, circle, ellipse, triangle, this.text, diamond, this.textbox);
 
     const selection = new ActiveSelection([rect, circle, ellipse, diamond], {
       canvas: this.canvas,
