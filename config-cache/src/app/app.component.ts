@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { config, Rect, Canvas, FabricObject, Circle } from 'fabric';
+import { config, Rect, Canvas, FabricObject, Circle, ActiveSelection, Control, util } from 'fabric';
 
 @Component({
   selector: 'app-root',
@@ -18,7 +18,8 @@ export class AppComponent {
   canvas!: Canvas;
 
   ngOnInit() {
-    this.configureFabricDefaults()
+    this.configureFabricDefaults();
+    this.configureCustomControls(); // <--- New Setup for Controls
     this.initCanvas();
   }
 
@@ -44,7 +45,88 @@ export class AppComponent {
     Circle.ownDefaults.height = 100;
   }
 
-  private initCanvas() {
+  private configureCustomControls(): void {
+    const cloneControl = new Control({
+      x: 0.5,
+      y: -0.5,
+      offsetY: -20,
+      offsetX: 20,
+      cursorStyle: 'pointer',
+      mouseUpHandler: (eventData, transform) => {
+        this.handleCloneClick(transform.target);
+        return true;
+      },
+      render: this.renderCloneIcon,
+      withConnection: true,
+      actionName: 'clone',
+    });
+    if (FabricObject.ownDefaults.controls) {
+      FabricObject.ownDefaults.controls['cloneIcon'] = cloneControl;
+    } else {
+      FabricObject.ownDefaults.controls = {
+        cloneIcon: cloneControl
+      };
+    }
+  }
+
+  private renderCloneIcon(ctx: CanvasRenderingContext2D, left: number, top: number, styleOverride: any, fabricObject: FabricObject) {
+    const size = 18;
+    ctx.save();
+    ctx.translate(left, top);
+    ctx.rotate(util.degreesToRadians(fabricObject.angle));
+
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.rect(-size / 2, -size / 2, size, size);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+
+    const armLength = 5;
+
+    ctx.moveTo(-armLength, 0);
+    ctx.lineTo(armLength, 0);
+
+    ctx.moveTo(0, -armLength);
+    ctx.lineTo(0, armLength);
+
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private async handleCloneClick(target: FabricObject) {
+    if (!target) return;
+    const cloned = await target.clone();
+    this.canvas.discardActiveObject();
+
+    cloned.set({
+      left: cloned.left + 20,
+      top: cloned.top + 20,
+      evented: true,
+    });
+
+    if (cloned instanceof ActiveSelection) {
+      cloned.canvas = this.canvas;
+      cloned.forEachObject((obj) => {
+        this.canvas.add(obj);
+      });
+      cloned.setCoords();
+    } else {
+      this.canvas.add(cloned);
+    }
+
+    // 5. Update Selection and Render
+    this.canvas.setActiveObject(cloned);
+    this.canvas.requestRenderAll();
+  }
+
+  private async initCanvas() {
     this.canvas = new Canvas('c');
 
     const rect = new Rect({
@@ -53,10 +135,31 @@ export class AppComponent {
     });
 
     const circle = new Circle({
-      top: 200,
-      left: 200,
+      top: 250,
+      left: 250,
     })
 
     this.canvas.add(rect, circle);
+
+    console.log("Here's the object: ", rect.toObject())
+    const rectJSON = JSON.stringify(rect.toObject());
+    localStorage.setItem('rectangle', rectJSON);
+    console.log("rectangle => localStorage");
+
+    const storedJSON = localStorage.getItem('rectangle');
+
+    if (storedJSON) {
+      const rectData = JSON.parse(storedJSON);
+      rectData.top += 100;
+      rectData.left += 100;
+      rectData.fill = 'orange';
+
+      const newRect = await (Rect as any).fromObject(rectData);
+
+      this.canvas.add(newRect);
+      this.canvas.requestRenderAll();
+
+      console.log('New rectangle loaded from JSON')
+    }
   }
 }
